@@ -1,18 +1,14 @@
-name: Clasificador de soporte
+name: Pruebas
 on:
   push:
-    paths: ["01-clasificador-soporte-ia/**", ".github/workflows/clasificador-soporte.yml"]
+    branches: [main]
   pull_request:
-    paths: ["01-clasificador-soporte-ia/**", ".github/workflows/clasificador-soporte.yml"]
 permissions:
   contents: read
 jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: 01-clasificador-soporte-ia
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
