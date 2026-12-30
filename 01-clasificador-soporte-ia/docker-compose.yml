@@ -1,0 +1,47 @@
+# Demo local completa, sin cuentas ni claves: n8n + PostgreSQL + servidor simulado.
+name: clasificador-soporte
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: support, POSTGRES_PASSWORD: support, POSTGRES_DB: support }
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "support"]
+      interval: 2s
+      retries: 30
+
+  mock:
+    image: n8nio/n8n:2.49.9
+    entrypoint: ["node", "/demo/mock-server.mjs"]
+    volumes: ["./demo:/demo:ro"]
+    ports: ["127.0.0.1:8080:8080"]
+
+  n8n-import:
+    image: n8nio/n8n:2.49.9
+    entrypoint: ["sh", "/demo/import.sh"]
+    environment: &n8n_env
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false" # solo para la demo en http://localhost
+      N8N_LISTEN_ADDRESS: "0.0.0.0" # evita fallos en equipos con IPv6 desactivado
+    volumes:
+      - ./demo:/demo:ro
+      - ./workflows:/workflows:ro
+      - n8n_data:/home/node/.n8n
+
+  n8n:
+    image: n8nio/n8n:2.49.9
+    environment: *n8n_env
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: ["n8n_data:/home/node/.n8n"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      mock: { condition: service_started }
+      n8n-import: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5678/healthz/readiness"]
+      interval: 3s
+      retries: 40
+
+volumes: { postgres_data: {}, n8n_data: {} }

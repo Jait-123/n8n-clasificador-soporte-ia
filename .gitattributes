@@ -1,0 +1,6 @@
+* text=auto
+# Los contenedores de Linux necesitan LF aunque el repo se clone en Windows.
+*.sh text eol=lf
+*.mjs text eol=lf
+*.sql text eol=lf
+*.json text eol=lf

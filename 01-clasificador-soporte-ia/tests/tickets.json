@@ -1,0 +1,12 @@
+[
+  { "name": "cobro duplicado", "input": { "subject": "Me cobraron dos veces", "body": "Veo dos cargos del mismo pago este mes." },
+    "expected": { "status": "classified", "category": "billing", "urgency": "high" } },
+  { "name": "servicio caído", "input": { "subject": "La plataforma está caída", "body": "Ningún compañero puede entrar desde las 9:00." },
+    "expected": { "status": "classified", "category": "technical", "urgency": "critical" } },
+  { "name": "texto ambiguo va a revisión", "input": { "subject": "Hola", "body": "Tengo una duda, ¿me pueden ayudar?" },
+    "expected": { "status": "pending_review", "review_reason": "low_confidence", "category": null, "ai_category": "general" } },
+  { "name": "IA caída va a revisión", "input": { "subject": "Factura", "body": "[simular-ia-caida]" },
+    "expected": { "status": "pending_review", "review_reason": "ai_unavailable", "category": null, "ai_category": null } },
+  { "name": "rechazo del modelo va a revisión", "input": { "subject": "Factura", "body": "[simular-rechazo]" },
+    "expected": { "status": "pending_review", "review_reason": "ai_stopped_refusal", "category": null, "ai_category": null } }
+]

@@ -1,0 +1,24 @@
+name: Clasificador de soporte
+on:
+  push:
+    paths: ["01-clasificador-soporte-ia/**", ".github/workflows/clasificador-soporte.yml"]
+  pull_request:
+    paths: ["01-clasificador-soporte-ia/**", ".github/workflows/clasificador-soporte.yml"]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 01-clasificador-soporte-ia
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: docker compose up -d --wait
+      - run: node tests/e2e.mjs
+      - if: failure()
+        run: docker compose logs

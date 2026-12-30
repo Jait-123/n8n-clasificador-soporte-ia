@@ -1,0 +1,157 @@
+{
+  "id": "supportErrors001",
+  "name": "Soporte 3 · Registrar y alertar errores",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Errores no previstos\nn8n ejecuta este flujo cuando falla cualquiera de los otros dos. Si la base de datos es lo que falló, la alerta se envía igual.",
+        "width": 920,
+        "height": 440,
+        "color": 6
+      },
+      "id": "be00bd08-b4c5-4261-a9ee-4c56c03fe509",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7178ce39-67fe-4c77-ad96-409f79af5b29",
+      "name": "Al fallar un flujo",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "39d59fee-7522-4751-aac8-daddd5a804d4",
+              "name": "telegramChatId",
+              "value": "-1000000000000",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ca92dc60-69df-4c58-ac0f-9b751ee37c06",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_errors (workflow_name, execution_id, node_name, error_message)\nVALUES ($1, $2, $3, $4);",
+        "options": {
+          "queryReplacement": "={{ [$('Al fallar un flujo').first().json.workflow.name, $('Al fallar un flujo').first().json.execution?.id ?? null, $('Al fallar un flujo').first().json.execution?.lastNodeExecuted ?? null, $('Al fallar un flujo').first().json.execution?.error?.message ?? $('Al fallar un flujo').first().json.trigger?.error?.message ?? 'Sin detalle'] }}"
+        }
+      },
+      "id": "d7702bb3-9e64-4be3-a66a-c4deba6723b9",
+      "name": "Registrar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        420,
+        260
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "demoPostgres0001",
+          "name": "Postgres soporte"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('Configuración').first().json.telegramChatId }}",
+        "text": "=⚠️ <b>Error en {{ $('Al fallar un flujo').first().json.workflow.name }}</b>\nNodo: {{ $('Al fallar un flujo').first().json.execution?.lastNodeExecuted ?? 'desconocido' }}\n{{ String($('Al fallar un flujo').first().json.execution?.error?.message ?? $('Al fallar un flujo').first().json.trigger?.error?.message ?? 'Sin detalle').slice(0, 500).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nEjecución: {{ $('Al fallar un flujo').first().json.execution?.id ?? '-' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "f55bef35-1417-4cd2-a974-762e4874348b",
+      "name": "Enviar alerta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        260
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "demoTelegram0001",
+          "name": "Telegram bot soporte"
+        }
+      },
+      "webhookId": "daabfdfa-a98a-4e77-a06b-94448b1ebc74",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Al fallar un flujo": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Registrar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar error": {
+      "main": [
+        [
+          {
+            "node": "Enviar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}

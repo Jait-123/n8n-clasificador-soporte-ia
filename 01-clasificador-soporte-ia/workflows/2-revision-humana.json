@@ -1,0 +1,256 @@
+{
+  "id": "supportReview001",
+  "name": "Soporte 2 · Revisión humana",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Revisión humana\nEl aviso de Telegram enlaza a este formulario con el ticket ya indicado. La propuesta de la IA se conserva junto a la decisión de la persona, para poder comparar ambas (vista `review_agreement`).",
+        "width": 1120,
+        "height": 540,
+        "color": 3
+      },
+      "id": "62256d8e-b417-49dc-a373-0f215268ca68",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Revisar solicitud",
+        "formDescription": "Confirma o corrige la clasificación.",
+        "responseMode": "lastNode",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "ticket_id",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "categoria",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "billing"
+                  },
+                  {
+                    "option": "technical"
+                  },
+                  {
+                    "option": "account"
+                  },
+                  {
+                    "option": "shipping"
+                  },
+                  {
+                    "option": "general"
+                  },
+                  {
+                    "option": "other"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "urgencia",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "low"
+                  },
+                  {
+                    "option": "medium"
+                  },
+                  {
+                    "option": "high"
+                  },
+                  {
+                    "option": "critical"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "revisor",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "ticket-review",
+          "appendAttribution": false,
+          "buttonLabel": "Guardar decisión"
+        }
+      },
+      "id": "b5e62ac3-889f-4f58-af89-012d77c8fa19",
+      "name": "Formulario de revisión",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        280
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "demoReviewAuth01",
+          "name": "Formulario de revisión (Basic Auth)"
+        }
+      },
+      "webhookId": "e526f680-53a6-4417-a64a-02197704ab09"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Solo cambia tickets pendientes: una segunda revisión no pisa la primera.\nUPDATE support_tickets\nSET category = $2, urgency = $3, reviewed_by = $4, reviewed_at = now(), status = 'reviewed'\nWHERE id::text = $1 AND status = 'pending_review'\nRETURNING id;",
+        "options": {
+          "queryReplacement": "={{ [$json.ticket_id.trim(), $json.categoria, $json.urgencia, $json.revisor] }}"
+        }
+      },
+      "id": "2f490f24-993c-4f8f-a613-000a1327a715",
+      "name": "Guardar decisión",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        240,
+        280
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "demoPostgres0001",
+          "name": "Postgres soporte"
+        }
+      },
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "a034adf6-39d4-4c8e-afe1-d8f00356b1cb",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8e7ba80d-32f0-4753-a2b5-1c5f7c9e94bc",
+      "name": "¿Se actualizó?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Decisión guardada",
+        "completionMessage": "El ticket quedó clasificado. Ya puedes cerrar esta página.",
+        "options": {}
+      },
+      "id": "08f2c073-3553-463b-a786-c0587e90caae",
+      "name": "Confirmar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        760,
+        180
+      ],
+      "webhookId": "8487931b-03e5-48d8-ad27-5ba9c316da39"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No se guardó",
+        "completionMessage": "El ticket no existe o ya fue revisado.",
+        "options": {}
+      },
+      "id": "b7ae2e1d-95dc-463a-a7ce-9e50c172938d",
+      "name": "No disponible",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        760,
+        380
+      ],
+      "webhookId": "f9510cd6-e029-41a4-a7a9-209949f0fe50"
+    }
+  ],
+  "connections": {
+    "Formulario de revisión": {
+      "main": [
+        [
+          {
+            "node": "Guardar decisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar decisión": {
+      "main": [
+        [
+          {
+            "node": "¿Se actualizó?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Se actualizó?": {
+      "main": [
+        [
+          {
+            "node": "Confirmar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No disponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "supportErrors001"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
