@@ -40,8 +40,17 @@ services:
       mock: { condition: service_started }
       n8n-import: { condition: service_completed_successfully }
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5678/healthz/readiness"]
-      interval: 3s
-      retries: 40
+      # En el primer arranque, /healthz responde antes de que existan los webhooks (404). Esperar 403 y 401, los rechazos
+      # por falta de clave, garantiza que ambas entradas ya funcionan, sin ejecutar ningún flujo.
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          const status = (path, method) => fetch('http://127.0.0.1:5678' + path, { method }).then((r) => r.status);
+          Promise.all([status('/webhook/support-tickets', 'POST'), status('/form/ticket-review', 'GET')])
+            .then(([webhook, form]) => process.exit(webhook === 403 && form === 401 ? 0 : 1), () => process.exit(1));
+      interval: 5s
+      retries: 36
 
 volumes: { postgres_data: {}, n8n_data: {} }
